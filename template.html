@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Thumb lens — France</title>
+<meta name="description" content="Thumb-zone map of France: drag a thumb across the departments, a lens above the finger shows the department's shape and figures. Lift to freeze.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#dde6ed; --cell:#ffffff; --line:#8499ac; --ink:#13212c; --mute:#54687a;
+  --accent:#1d4ed8; --hot:#d7e3ff; --lens:#ffffff; --bar:#f7fafc; --shadow:0 12px 34px rgba(12,26,40,.26);
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121a22; --cell:#1a242f; --line:#47586a; --ink:#e9eff6; --mute:#9db1c3;
+    --accent:#8fb0ff; --hot:#263c68; --lens:#0f1720; --bar:#18212b; --shadow:0 12px 34px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121a22; --cell:#1a242f; --line:#47586a; --ink:#e9eff6; --mute:#9db1c3;
+  --accent:#8fb0ff; --hot:#263c68; --lens:#0f1720; --bar:#18212b; --shadow:0 12px 34px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{padding:10px 16px 2px;display:flex;flex-direction:column;gap:1px}
+header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px}
+header h1 em{font-style:normal;font-weight:600;font-size:12px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
+header p{margin:0;font-size:12.5px;color:var(--mute);line-height:1.3}
+header p.src{font-size:10.5px;opacity:.8;margin-top:2px}
+
+#stage{position:relative;flex:1;min-height:0;padding:2px 10px 86px;display:flex;flex-direction:column;align-items:stretch}
+#map{width:100%;height:auto;max-height:100%;aspect-ratio:1142 / 1058;display:block;touch-action:none;margin-top:0}
+#inswell{margin-top:auto;display:flex;flex-direction:column;gap:6px;align-items:center;padding:0 0 8px}
+#inswell .cap{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:650;display:flex;align-items:center;gap:8px}
+#inswell .cap:before,#inswell .cap:after{content:"";width:34px;height:1px;background:var(--line);opacity:.7}
+#insets{display:flex;gap:7px;justify-content:center;align-items:stretch}
+.ins{width:58px;height:64px;padding:5px 3px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  border:1.5px solid var(--line);border-radius:10px;background:var(--cell);color:var(--mute);font:inherit}
+.ins svg{flex:1;width:100%;min-height:0;display:block}
+.ins path{fill:var(--cell);stroke:var(--line);stroke-width:1.1;vector-effect:non-scaling-stroke;stroke-linejoin:round;transition:fill .1s}
+.ins span{font-size:8px;font-weight:650;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ins:has(path.hot){border-color:var(--accent);background:var(--hot)}
+.ins:has(path.hot) span{color:var(--accent)}
+.ins:has(path.hot) path{fill:var(--hot);stroke:var(--accent);stroke-width:1.6}
+#depts path{fill:var(--cell);stroke:var(--line);stroke-width:1.1;stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;transition:fill .1s}
+#depts path.hot{fill:var(--hot);stroke:var(--accent);stroke-width:1.9}
+text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none;
+  font-variant-numeric:tabular-nums;opacity:.85}
+
+#list{display:none;position:absolute;inset:2px 12px 86px 12px;gap:3px;overflow:hidden}
+#list.on{display:grid}
+.row{display:flex;align-items:center;gap:5px;min-width:0;padding:0 7px;height:100%;
+  border:1.5px solid transparent;border-radius:6px;background:var(--cell);
+  color:var(--mute);font-size:var(--rf,9.5px);line-height:1;white-space:nowrap;overflow:hidden}
+.row b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute);min-width:2.1em;flex:none}
+.row span{overflow:hidden;text-overflow:ellipsis}
+.row.hot{border-color:var(--accent);background:var(--hot);color:var(--ink)}
+.row.hot b{color:var(--accent)}
+
+#lens{position:fixed;left:0;top:0;width:min(90vw,336px);padding:11px 15px 9px;
+  background:var(--lens);border:2px solid var(--accent);border-radius:18px;
+  box-shadow:var(--shadow);pointer-events:none;opacity:0;transform:scale(.965) translateY(4px);
+  transition:opacity .09s ease-out,transform .09s ease-out;z-index:20}
+#lens.show{opacity:1;transform:none}
+#lens.frozen{pointer-events:auto;border-style:dashed}
+#lens .lh{display:flex;gap:13px;align-items:center}
+#glyph{width:68px;height:68px;flex:none;display:block}
+#glyph path{fill:var(--hot);stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ht{min-width:0}
+.kicker{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:650;
+  display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
+.kicker b{color:var(--accent);font-weight:800}
+#lens h2{margin:2px 0 0;font-size:21px;line-height:1.08;font-weight:750;letter-spacing:-.01em}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.facts div{min-width:0}
+.facts span{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650}
+.facts b{display:block;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.pref{margin-top:7px;font-size:12px;color:var(--ink)}
+.pref span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650;margin-right:5px}
+#lens small{display:none;margin-top:6px;font-size:11px;color:var(--mute)}
+#lens.frozen small{display:block}
+
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+  background:var(--bar);border-top:1.5px solid var(--line);z-index:30}
+@media (min-width:640px){
+  body{background:var(--bg)}
+  #app{max-width:520px;margin:0 auto;border-left:1.5px solid var(--line);border-right:1.5px solid var(--line)}
+  #bar{left:50%;right:auto;width:520px;transform:translateX(-50%)}
+}
+#bar button{flex:1;min-height:50px;border-radius:13px;border:1.5px solid var(--line);background:var(--cell);
+  color:var(--ink);font:inherit;font-size:15px;font-weight:650}
+#bar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--lens)}
+#bar button:active{transform:scale(.985)}
+#bar button:disabled{opacity:.45}
+#bar button:focus-visible,#lens:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Thumb lens <em>France</em></h1>
+    <p>Drag across the map. The lens opens above your thumb; lift to freeze.</p>
+    <p class="src">101 départements · INSEE via geo.api.gouv.fr</p>
+  </header>
+  <div id="stage">
+    <div id="inswell">
+      <div class="cap">Outre-mer</div>
+      <div id="insets" role="group" aria-label="Départements d’outre-mer">__INSETS__
+      </div>
+    </div>
+    <svg id="map" viewBox="__VB__" preserveAspectRatio="xMidYMid meet" role="img"
+         aria-label="Carte des départements de France métropolitaine">
+      <g id="depts">__PATHS__
+      </g>
+      <g id="labels" aria-hidden="true">__LABELS__
+      </g>
+    </svg>
+    <div id="list" role="list" aria-label="Liste des départements"></div>
+  </div>
+</div>
+
+<div id="lens" role="status" aria-live="polite" tabindex="-1">
+  <div class="lh">
+    <svg id="glyph" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path id="gpath" d=""/></svg>
+    <div class="ht">
+      <div class="kicker"><b id="lCode"></b><span id="lReg"></span></div>
+      <h2 id="lName"></h2>
+    </div>
+  </div>
+  <div class="facts">
+    <div><span>Population</span><b id="lPop">—</b></div>
+    <div><span>Area</span><b id="lArea">—</b></div>
+    <div><span>Density</span><b id="lDen">—</b></div>
+  </div>
+  <div class="pref" id="lPref"></div>
+  <small>Frozen. Tap here or press Release.</small>
+</div>
+
+<div id="bar">
+  <button id="bMap" aria-pressed="true">Map</button>
+  <button id="bList" aria-pressed="false">List</button>
+  <button id="bRel" disabled>Release</button>
+</div>
+
+<script>
+const DATA = __DATA__;
+(function(){
+  var svg=document.getElementById('map'), depts=document.getElementById('depts'),
+      labels=document.getElementById('labels'), list=document.getElementById('list'),
+      lens=document.getElementById('lens'), stage=document.getElementById('stage'),
+      glyph=document.getElementById('glyph'), gpath=document.getElementById('gpath'),
+      lCode=document.getElementById('lCode'), lReg=document.getElementById('lReg'),
+      lName=document.getElementById('lName'), lPop=document.getElementById('lPop'),
+      lArea=document.getElementById('lArea'), lDen=document.getElementById('lDen'),
+      lPref=document.getElementById('lPref'),
+      bMap=document.getElementById('bMap'), bList=document.getElementById('bList'),
+      bRel=document.getElementById('bRel');
+  var inswell=document.getElementById('inswell');
+  var mode='map', cur=-1, active=false, frozen=false;
+
+  /* ---- build the index view ---- */
+  var rows=[];
+  DATA.forEach(function(d,i){
+    var b=document.createElement('div');
+    b.className='row'; b.dataset.i=i; b.setAttribute('role','listitem');
+    var c=document.createElement('b'); c.textContent=d.c;
+    var s=document.createElement('span'); s.textContent=d.n;
+    b.appendChild(c); b.appendChild(s);
+    list.appendChild(b); rows.push(b);
+  });
+
+  function rootEl(){ return stage; }
+  function fmt(v){ return v ? v.toLocaleString('fr-FR') : '—'; }
+
+  function clearHot(){
+    var h=document.querySelectorAll('.hot');
+    for(var i=0;i<h.length;i++) h[i].classList.remove('hot');
+  }
+  function release(){
+    frozen=false; cur=-1; clearHot();
+    lens.classList.remove('show','frozen');
+    bRel.disabled=true;
+  }
+  function place(x,y){
+    var w=lens.offsetWidth,h=lens.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
+    var safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;
+    var top=y-h-64;
+    if(top<safe+6) top=y+66;
+    top=Math.max(safe+6,Math.min(top,vh-h-84));
+    var left=Math.max(8,Math.min(vw-w-8,x-w/2));
+    lens.style.left=left+'px'; lens.style.top=top+'px';
+  }
+  function show(el,x,y){
+    var i=+el.dataset.i, d=DATA[i];
+    if(i!==cur){
+      clearHot(); el.classList.add('hot'); cur=i;
+      var src=stage.querySelector('path.dept[data-i="'+i+'"]');
+      gpath.setAttribute('d', src.getAttribute('d'));
+      glyph.setAttribute('viewBox', d.vb);
+      lCode.textContent=d.c; lReg.textContent=(d.r===d.n?'':d.r); lName.textContent=d.n;
+      lPop.textContent=fmt(d.pop);
+      lArea.textContent=fmt(d.a)+' km²';
+      lDen.textContent=fmt(d.d)+' /km²';
+      try{if(navigator.vibrate)navigator.vibrate(6)}catch(e){}
+      lPref.innerHTML = d.p ? '<span>Préfecture</span>· ' + d.p.replace(/&/g,'&amp;').replace(/</g,'&lt;') : '';
+    }
+    lens.classList.add('show');
+    place(x,y);
+  }
+  function hit(e){
+    var el=document.elementFromPoint(e.clientX,e.clientY);
+    if(!el||!el.closest) return null;
+    var t=el.closest('[data-i]');
+    return t&&rootEl().contains(t)?t:null;
+  }
+  function down(e){
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    if(frozen) release();
+    active=true;
+    try{stage.setPointerCapture(e.pointerId)}catch(x){}
+    var el=hit(e); if(el) show(el,e.clientX,e.clientY);
+  }
+  function move(e){
+    if(!active) return;
+    var el=hit(e);
+    if(el) show(el,e.clientX,e.clientY);
+    else if(cur>=0) place(e.clientX,e.clientY);
+  }
+  function up(){
+    if(!active) return;
+    active=false;
+    if(cur>=0){ frozen=true; lens.classList.add('frozen'); bRel.disabled=false; }
+    else release();
+  }
+  stage.addEventListener('pointerdown',down);
+  stage.addEventListener('pointermove',move);
+  stage.addEventListener('pointerup',up);
+  stage.addEventListener('pointercancel',up);
+  stage.addEventListener('contextmenu',function(e){e.preventDefault()});
+  lens.addEventListener('click',function(){ if(frozen) release(); });
+  bRel.addEventListener('click',release);
+  window.addEventListener('keydown',function(e){ if(e.key==='Escape') release(); });
+
+  function setMode(m){
+    release(); mode=m;
+    svg.style.display = m==='map' ? '' : 'none';
+    inswell.style.display = m==='map' ? '' : 'none';
+    list.classList.toggle('on', m==='list');
+    bMap.setAttribute('aria-pressed', m==='map');
+    bList.setAttribute('aria-pressed', m==='list');
+    if(m==='list') layoutList();
+  }
+  bMap.addEventListener('click',function(){setMode('map')});
+  bList.addEventListener('click',function(){setMode('list')});
+
+  /* ---- responsive details ---- */
+  function scale(){
+    var r=svg.getBoundingClientRect();
+    return Math.min(r.width/svg.viewBox.baseVal.width, r.height/svg.viewBox.baseVal.height) || 1;
+  }
+  function fitLabels(){
+    var px = svg.getBoundingClientRect().width < 430 ? 9 : 10.5;
+    labels.style.fontSize = (px/scale()).toFixed(2)+'px';
+  }
+  function layoutList(){
+    var h=list.clientHeight, w=list.clientWidth;
+    if(!h||!w) return;
+    var cols=Math.max(2,Math.min(6,Math.floor(w/185)));
+    var rowsN=Math.ceil(DATA.length/cols);
+    var rowH=(h-(rowsN-1)*3)/rowsN;
+    list.style.gridTemplateRows='repeat('+rowsN+',1fr)';
+    list.style.gridTemplateColumns='repeat('+cols+',1fr)';
+    list.style.gridAutoFlow='column';
+    list.style.setProperty('--rf', Math.min(11, Math.max(7.5, rowH*0.72)).toFixed(1)+'px');
+  }
+  function onResize(){ fitLabels(); if(mode==='list') layoutList(); }
+  window.addEventListener('resize',onResize);
+  window.addEventListener('orientationchange',function(){setTimeout(onResize,120)});
+
+  fitLabels();
+  setMode('map');
+})();
+</script>
+</body>
+</html>
