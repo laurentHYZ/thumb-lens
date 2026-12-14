@@ -407,7 +407,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
   function place(x,y,reserve){
     var w=lens.offsetWidth,h=lens.offsetHeight+(reserve||0),vw=window.innerWidth,vh=window.innerHeight;
     var minTop=stage.getBoundingClientRect().top+4;
-    var gap = (mode==='map' && ptr.classList.contains('on')) ? 43 : 64;  /* 0.5 cm higher than before */
+    var gap = (mode==='map' && ptr.classList.contains('on')) ? 67 : 64;
     var top=y-h-gap;
     if(top<minTop) top=y+54;
     top=Math.max(minTop,Math.min(top,vh-h-84));
