@@ -67,7 +67,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 .row.hot{border-color:var(--accent);background:var(--hot);color:var(--ink)}
 .row.hot b{color:var(--accent)}
 
-#ptr{position:fixed;left:0;top:0;width:40px;height:116px;pointer-events:none;z-index:19;
+#ptr{position:fixed;left:0;top:0;width:40px;height:68px;pointer-events:none;z-index:19;
   opacity:0;transform:scaleY(.9);transform-origin:50% 100%;transition:opacity .09s ease,transform .09s ease;
   filter:drop-shadow(0 3px 7px rgba(8,20,34,.25))}
 #ptr.on{opacity:1;transform:none}
@@ -126,7 +126,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   <header>
     <h1>Thumb lens <em>France</em></h1>
     <p>Drag the arrow across the map. The lens opens above its tip; lift to freeze.</p>
-    <p class="src">101 départements · INSEE via geo.api.gouv.fr · build 14 21:40</p>
+    <p class="src">101 départements · INSEE via geo.api.gouv.fr · build 14 21:49:09</p>
   </header>
   <div id="stage">
     <div id="inswell">
@@ -350,10 +350,10 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   </div>
 </div>
 
-<svg id="ptr" viewBox="0 0 40 116" aria-hidden="true">
-  <path class="head" d="M20 4 L8 21 L20 18 L32 21 Z"/>
-  <path class="shaft" d="M20 21 L20 96"/>
-  <circle class="knob" cx="20" cy="100" r="6.5"/>
+<svg id="ptr" viewBox="0 0 40 68" aria-hidden="true">
+  <path class="head" d="M20 4 L9 20 L20 17.6 L31 20 Z"/>
+  <path class="shaft" d="M20 20 L20 48"/>
+  <circle class="knob" cx="20" cy="52" r="6"/>
 </svg>
 <div id="bar">
   <button id="bMap" aria-pressed="true">Map</button>
@@ -438,7 +438,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
 
   /* ---- arrow: a 96px needle. Tip = target, knob = where the thumb holds it.
           Press on the arrow itself to drag it (no jump); press elsewhere to bring it there. ---- */
-  var L=96, tail=null, dragOff={x:0,y:0}, grabbing=false;
+  var L=48, tail=null, dragOff={x:0,y:0}, grabbing=false;
   function inMap(x,y){var r=svg.getBoundingClientRect();return x>r.left&&x<r.right&&y>r.top&&y<r.bottom;}
   function arrowBox(){
     if(!tail) return null;
@@ -468,7 +468,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
     tail={x:x,y:y};
     var ty=y-L;
     drawArrow(x,ty);
-    var el=hitAt(x,ty+3);
+    var el=hitAt(x,ty);
     if(el){ ptr.classList.remove('dim'); show(el,x,ty); }
     else if(cur>=0){ ptr.classList.add('dim'); place(x,ty); }
   }

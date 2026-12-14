@@ -139,6 +139,6 @@ out = (tpl
        .replace('__LABELS__', '\n'.join(labels_html))
        .replace('__INSETS__', '\n'.join(insets_html))
        .replace('__DATA__', data_js)
-       .replace('__BUILD__', datetime.datetime.now().strftime('%d %H:%M')))
+       .replace('__BUILD__', datetime.datetime.now().strftime('%d %H:%M:%S')))
 open('index.html', 'w').write(out)
 print('wrote index.html', len(out) // 1024, 'KB')
