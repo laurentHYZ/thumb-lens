@@ -221,11 +221,11 @@ const DATA = __DATA__;
   }
   function place(x,y,reserve){
     var w=lens.offsetWidth,h=lens.offsetHeight+(reserve||0),vw=window.innerWidth,vh=window.innerHeight;
-    var safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;
+    var minTop=stage.getBoundingClientRect().top+4;
     var gap = (mode==='map' && ptr.classList.contains('on')) ? 24 : 64;
     var top=y-h-gap;
-    if(top<safe+6) top=y+66;
-    top=Math.max(safe+6,Math.min(top,vh-h-84));
+    if(top<minTop) top=y+54;
+    top=Math.max(minTop,Math.min(top,vh-h-84));
     var left=Math.max(8,Math.min(vw-w-8,x-w/2));
     lens.style.left=left+'px'; lens.style.top=top+'px';
   }
