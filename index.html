@@ -71,7 +71,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   box-shadow:var(--shadow);pointer-events:none;opacity:0;transform:scale(.965) translateY(4px);
   transition:opacity .09s ease-out,transform .09s ease-out;z-index:20}
 #lens.show{opacity:1;transform:none}
-#lens.frozen{pointer-events:auto;border-style:dashed}
+#lens.frozen{pointer-events:auto;border-style:dashed;transition:opacity .09s ease-out,transform .09s ease-out,top .17s ease}
 #lens .lh{display:flex;gap:13px;align-items:center}
 #glyph{width:68px;height:68px;flex:none;display:block}
 #glyph path{fill:var(--hot);stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
@@ -88,6 +88,14 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 .pref{margin-top:7px;font-size:12px;color:var(--ink)}
 .pref span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650;margin-right:5px}
 #lens small{display:none;margin-top:6px;font-size:11px;color:var(--mute)}
+.acts{display:flex;gap:8px;margin-top:0;max-height:0;opacity:0;overflow:hidden;pointer-events:none;
+  transition:max-height .18s ease,opacity .15s ease,margin-top .18s ease}
+#lens.frozen .acts{max-height:64px;opacity:1;margin-top:10px;pointer-events:auto}
+.acts a{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:11px;
+  border:1.5px solid var(--line);background:var(--cell);color:var(--ink);
+  font-size:12.5px;font-weight:650;text-decoration:none;letter-spacing:.01em}
+.acts a.pri{background:var(--accent);border-color:var(--accent);color:var(--lens)}
+.acts a:active{transform:scale(.985)}
 #lens.frozen small{display:block}
 
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;
@@ -315,7 +323,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   </div>
 </div>
 
-<div id="lens" role="status" aria-live="polite" tabindex="-1">
+<div id="lens" role="region" aria-label="Department lens" aria-live="polite" tabindex="-1">
   <div class="lh">
     <svg id="glyph" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path id="gpath" d=""/></svg>
     <div class="ht">
@@ -329,6 +337,10 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
     <div><span>Density</span><b id="lDen">—</b></div>
   </div>
   <div class="pref" id="lPref"></div>
+  <div class="acts" id="acts">
+    <a id="aHotels" class="pri" href="#" target="_blank" rel="noopener">Hotels</a>
+    <a id="aDir" href="#" target="_blank" rel="noopener">Directions</a>
+  </div>
   <small>Frozen. Tap here or press Release.</small>
 </div>
 
@@ -350,9 +362,10 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
       lArea=document.getElementById('lArea'), lDen=document.getElementById('lDen'),
       lPref=document.getElementById('lPref'),
       bMap=document.getElementById('bMap'), bList=document.getElementById('bList'),
-      bRel=document.getElementById('bRel');
+      bRel=document.getElementById('bRel'),
+      aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir');
   var inswell=document.getElementById('inswell');
-  var mode='map', cur=-1, active=false, frozen=false;
+  var mode='map', cur=-1, active=false, frozen=false, lastX=0, lastY=0;
 
   /* ---- build the index view ---- */
   var rows=[];
@@ -377,8 +390,8 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
     lens.classList.remove('show','frozen');
     bRel.disabled=true;
   }
-  function place(x,y){
-    var w=lens.offsetWidth,h=lens.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
+  function place(x,y,reserve){
+    var w=lens.offsetWidth,h=lens.offsetHeight+(reserve||0),vw=window.innerWidth,vh=window.innerHeight;
     var safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;
     var top=y-h-64;
     if(top<safe+6) top=y+66;
@@ -399,6 +412,8 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
       lDen.textContent=fmt(d.d)+' /km²';
       try{if(navigator.vibrate)navigator.vibrate(6)}catch(e){}
       lPref.innerHTML = d.p ? '<span>Préfecture</span>· ' + d.p.replace(/&/g,'&amp;').replace(/</g,'&lt;') : '';
+      aHotels.href='https://www.booking.com/searchresults.html?ss='+encodeURIComponent(d.n+' France');
+      aDir.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d.p+', France');
     }
     lens.classList.add('show');
     place(x,y);
@@ -411,6 +426,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
   }
   function down(e){
     if(e.pointerType==='mouse'&&e.button!==0) return;
+    lastX=e.clientX; lastY=e.clientY;
     if(frozen) release();
     active=true;
     try{stage.setPointerCapture(e.pointerId)}catch(x){}
@@ -418,6 +434,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
   }
   function move(e){
     if(!active) return;
+    lastX=e.clientX; lastY=e.clientY;
     var el=hit(e);
     if(el) show(el,e.clientX,e.clientY);
     else if(cur>=0) place(e.clientX,e.clientY);
@@ -425,7 +442,10 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
   function up(){
     if(!active) return;
     active=false;
-    if(cur>=0){ frozen=true; lens.classList.add('frozen'); bRel.disabled=false; }
+    if(cur>=0){
+      frozen=true; lens.classList.add('frozen'); bRel.disabled=false;
+      place(lastX,lastY,72);
+    }
     else release();
   }
   stage.addEventListener('pointerdown',down);
@@ -433,7 +453,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
   stage.addEventListener('pointerup',up);
   stage.addEventListener('pointercancel',up);
   stage.addEventListener('contextmenu',function(e){e.preventDefault()});
-  lens.addEventListener('click',function(){ if(frozen) release(); });
+  lens.addEventListener('click',function(e){ if(frozen && !(e.target.closest&&e.target.closest('.acts'))) release(); });
   bRel.addEventListener('click',release);
   window.addEventListener('keydown',function(e){ if(e.key==='Escape') release(); });
 

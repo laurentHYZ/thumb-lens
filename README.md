@@ -14,6 +14,9 @@ it away. *List* applies the same idea to the 101 department names in tiny type.
 
 - One `pointerdown` anywhere on the map or the list starts a preview; `pointermove` retargets it;
   `pointerup` freezes it. A new touch anywhere replaces the frozen card.
+- Once a lens is frozen, two actions unfold inside the card: **Hotels** (Booking.com search for the
+  department) and **Directions** (Google Maps, destination = its prefecture). They are real external
+  links — nothing is booked or stored. Tapping the card outside the buttons dismisses it.
 - The lens is `position:fixed`, placed above the touch point (and flipped below when there is no
   room), so it never sits under the thumb.
 - No layout shift: only the department under the finger is highlighted, plus the lens itself.
