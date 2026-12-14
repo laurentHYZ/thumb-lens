@@ -30,7 +30,8 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
   overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
-header{padding:10px 16px 2px;display:flex;flex-direction:column;gap:1px}
+header{padding:10px 16px 2px;display:flex;flex-direction:column;gap:1px;transition:opacity .12s ease}
+#app.high header{opacity:0}
 header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px}
 header h1 em{font-style:normal;font-weight:600;font-size:12px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
 header p{margin:0;font-size:12.5px;color:var(--mute);line-height:1.3}
@@ -73,37 +74,35 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 #ptr .ring{fill:none;stroke:var(--accent);stroke-width:2.2;opacity:.95}
 #ptr .stem{stroke:var(--accent);stroke-width:2;opacity:.4;stroke-linecap:round}
 #ptr .pin{fill:var(--accent);stroke:var(--lens);stroke-width:1.6}
-#lens{position:fixed;left:0;top:0;width:min(90vw,336px);padding:11px 15px 9px;
+#lens{position:fixed;left:0;top:0;width:min(90vw,336px);padding:10px 14px 8px;
   background:var(--lens);border:2px solid var(--accent);border-radius:18px;
   box-shadow:var(--shadow);pointer-events:none;opacity:0;transform:scale(.965) translateY(4px);
   transition:opacity .09s ease-out,transform .09s ease-out;z-index:20}
 #lens.show{opacity:1;transform:none}
 #lens.frozen{pointer-events:auto;border-style:dashed;transition:opacity .09s ease-out,transform .09s ease-out,top .17s ease}
 #lens .lh{display:flex;gap:13px;align-items:center}
-#glyph{width:68px;height:68px;flex:none;display:block}
+#glyph{width:58px;height:58px;flex:none;display:block}
 #glyph path{fill:var(--hot);stroke:var(--accent);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .ht{min-width:0}
 .kicker{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:650;
   display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}
 .kicker b{color:var(--accent);font-weight:800}
-#lens h2{margin:2px 0 0;font-size:21px;line-height:1.08;font-weight:750;letter-spacing:-.01em}
-.facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+#lens h2{margin:2px 0 0;font-size:20px;line-height:1.06;font-weight:750;letter-spacing:-.01em}
+.facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .facts div{min-width:0}
 .facts span{display:block;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650}
-.facts b{display:block;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;
+.facts b{display:block;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
-.pref{margin-top:7px;font-size:12px;color:var(--ink)}
+.pref{margin-top:6px;font-size:12px;color:var(--ink)}
 .pref span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650;margin-right:5px}
-#lens small{display:none;margin-top:6px;font-size:11px;color:var(--mute)}
 .acts{display:flex;gap:8px;margin-top:0;max-height:0;opacity:0;overflow:hidden;pointer-events:none;
   transition:max-height .18s ease,opacity .15s ease,margin-top .18s ease}
-#lens.frozen .acts{max-height:64px;opacity:1;margin-top:10px;pointer-events:auto}
-.acts a{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:11px;
+#lens.frozen .acts{max-height:50px;opacity:1;margin-top:8px;pointer-events:auto}
+.acts a{flex:1;display:flex;align-items:center;justify-content:center;min-height:38px;border-radius:11px;
   border:1.5px solid var(--line);background:var(--cell);color:var(--ink);
   font-size:12.5px;font-weight:650;text-decoration:none;letter-spacing:.01em}
 .acts a.pri{background:var(--accent);border-color:var(--accent);color:var(--lens)}
 .acts a:active{transform:scale(.985)}
-#lens.frozen small{display:block}
 
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
@@ -348,7 +347,6 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
     <a id="aHotels" class="pri" href="#" target="_blank" rel="noopener">Hotels</a>
     <a id="aDir" href="#" target="_blank" rel="noopener">Directions</a>
   </div>
-  <small>Frozen. Tap here or press Release.</small>
 </div>
 
 <svg id="ptr" viewBox="0 0 36 60" aria-hidden="true">
@@ -376,7 +374,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
       bMap=document.getElementById('bMap'), bList=document.getElementById('bList'),
       bRel=document.getElementById('bRel'),
       aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir'),
-      ptr=document.getElementById('ptr');
+      ptr=document.getElementById('ptr'), app=document.getElementById('app');
   var inswell=document.getElementById('inswell');
   var mode='map', cur=-1, active=false, frozen=false, lastX=0, lastY=0;
 
@@ -402,15 +400,19 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
     frozen=false; cur=-1; clearHot();
     lens.classList.remove('show','frozen');
     ptr.classList.remove('on','dim');
+    app.classList.remove('high');
     bRel.disabled=true;
   }
   function place(x,y,reserve){
     var w=lens.offsetWidth,h=lens.offsetHeight+(reserve||0),vw=window.innerWidth,vh=window.innerHeight;
-    var minTop=stage.getBoundingClientRect().top+4;
+    var safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;
+    var minTop = mode==='map' ? safe+6 : stage.getBoundingClientRect().top+4;
     var gap = (mode==='map' && ptr.classList.contains('on')) ? 67 : 64;
     var top=y-h-gap;
-    if(top<minTop) top=y+54;
+    /* list rows near the top: drop the card below the row instead of over the header */
+    if(mode!=='map' && top<minTop) top=y+54;
     top=Math.max(minTop,Math.min(top,vh-h-84));
+    app.classList.toggle('high', top < stage.getBoundingClientRect().top-2);
     var left=Math.max(8,Math.min(vw-w-8,x-w/2));
     lens.style.left=left+'px'; lens.style.top=top+'px';
   }
@@ -478,7 +480,7 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
     if(cur>=0){
       frozen=true; lens.classList.add('frozen'); bRel.disabled=false;
       ptr.classList.remove('dim');
-      place(lastX,lastY,72);
+      place(lastX,lastY,58);
     }
     else release();
   }
