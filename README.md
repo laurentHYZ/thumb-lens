@@ -12,8 +12,12 @@ it away. *List* applies the same idea to the 101 department names in tiny type.
 
 ## How it behaves
 
+- A visible ring cursor marks the target 46px **above** the thumb, so the department being previewed
+  is never hidden under your finger (the reason Paris was impossible to aim at). The lens opens
+  above the ring; the hand keeps holding the stem below it.
 - One `pointerdown` anywhere on the map or the list starts a preview; `pointermove` retargets it;
-  `pointerup` freezes it. A new touch anywhere replaces the frozen card.
+  `pointerup` freezes it. A new touch anywhere replaces the frozen card. Overseas tiles and list
+  rows are targeted directly, without the ring, since they are buttons rather than geometry.
 - Once a lens is frozen, two actions unfold inside the card: **Hotels** (Booking.com search for the
   department) and **Directions** (Google Maps, destination = its prefecture). They are real external
   links — nothing is booked or stored. Tapping the card outside the buttons dismisses it.

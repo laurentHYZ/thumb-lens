@@ -66,6 +66,13 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 .row.hot{border-color:var(--accent);background:var(--hot);color:var(--ink)}
 .row.hot b{color:var(--accent)}
 
+#ptr{position:fixed;left:0;top:0;width:36px;height:60px;pointer-events:none;z-index:19;
+  opacity:0;transform:scale(.84);transition:opacity .09s ease,transform .09s ease}
+#ptr.on{opacity:1;transform:none}
+#ptr.dim{opacity:.45}
+#ptr .ring{fill:none;stroke:var(--accent);stroke-width:2.2;opacity:.95}
+#ptr .stem{stroke:var(--accent);stroke-width:2;opacity:.4;stroke-linecap:round}
+#ptr .pin{fill:var(--accent);stroke:var(--lens);stroke-width:1.6}
 #lens{position:fixed;left:0;top:0;width:min(90vw,336px);padding:11px 15px 9px;
   background:var(--lens);border:2px solid var(--accent);border-radius:18px;
   box-shadow:var(--shadow);pointer-events:none;opacity:0;transform:scale(.965) translateY(4px);
@@ -118,7 +125,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 <div id="app">
   <header>
     <h1>Thumb lens <em>France</em></h1>
-    <p>Drag across the map. The lens opens above your thumb; lift to freeze.</p>
+    <p>Drag the ring across the map. The lens opens above it; lift to freeze.</p>
     <p class="src">101 départements · INSEE via geo.api.gouv.fr</p>
   </header>
   <div id="stage">
@@ -159,6 +166,11 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   <small>Frozen. Tap here or press Release.</small>
 </div>
 
+<svg id="ptr" viewBox="0 0 36 60" aria-hidden="true">
+  <circle class="ring" cx="18" cy="17" r="10.5"/>
+  <path class="stem" d="M18 29 L18 46"/>
+  <circle class="pin" cx="18" cy="17" r="1.6"/>
+</svg>
 <div id="bar">
   <button id="bMap" aria-pressed="true">Map</button>
   <button id="bList" aria-pressed="false">List</button>
@@ -178,7 +190,8 @@ const DATA = __DATA__;
       lPref=document.getElementById('lPref'),
       bMap=document.getElementById('bMap'), bList=document.getElementById('bList'),
       bRel=document.getElementById('bRel'),
-      aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir');
+      aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir'),
+      ptr=document.getElementById('ptr');
   var inswell=document.getElementById('inswell');
   var mode='map', cur=-1, active=false, frozen=false, lastX=0, lastY=0;
 
@@ -203,12 +216,14 @@ const DATA = __DATA__;
   function release(){
     frozen=false; cur=-1; clearHot();
     lens.classList.remove('show','frozen');
+    ptr.classList.remove('on','dim');
     bRel.disabled=true;
   }
   function place(x,y,reserve){
     var w=lens.offsetWidth,h=lens.offsetHeight+(reserve||0),vw=window.innerWidth,vh=window.innerHeight;
     var safe=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0;
-    var top=y-h-64;
+    var gap = (mode==='map' && ptr.classList.contains('on')) ? 24 : 64;
+    var top=y-h-gap;
     if(top<safe+6) top=y+66;
     top=Math.max(safe+6,Math.min(top,vh-h-84));
     var left=Math.max(8,Math.min(vw-w-8,x-w/2));
@@ -233,32 +248,51 @@ const DATA = __DATA__;
     lens.classList.add('show');
     place(x,y);
   }
-  function hit(e){
-    var el=document.elementFromPoint(e.clientX,e.clientY);
+  /* Where the pointer actually points: 46px above the thumb, inside the map.
+     Outside the map (overseas tiles, list) the touch point itself is used. */
+  function target(e){
+    if(mode!=='map') return {x:e.clientX,y:e.clientY,off:0};
+    var r=svg.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)
+      return {x:e.clientX,y:e.clientY,off:0};
+    return {x:Math.max(r.left+8,Math.min(r.right-8,e.clientX)),
+            y:Math.max(r.top+10,Math.min(r.bottom-10,e.clientY-46)),off:1};
+  }
+  function hitAt(x,y){
+    var el=document.elementFromPoint(x,y);
     if(!el||!el.closest) return null;
     var t=el.closest('[data-i]');
     return t&&rootEl().contains(t)?t:null;
   }
+  function aim(p,on){
+    if(!p.off){ ptr.classList.remove('on'); return; }
+    ptr.style.left=(p.x-18)+'px';
+    ptr.style.top=(p.y-17)+'px';
+    ptr.classList.add('on');
+  }
   function down(e){
     if(e.pointerType==='mouse'&&e.button!==0) return;
-    lastX=e.clientX; lastY=e.clientY;
     if(frozen) release();
     active=true;
     try{stage.setPointerCapture(e.pointerId)}catch(x){}
-    var el=hit(e); if(el) show(el,e.clientX,e.clientY);
+    var p=target(e); lastX=p.x; lastY=p.y;
+    aim(p,true);
+    var el=hitAt(p.x,p.y); if(el) show(el,p.x,p.y);
   }
   function move(e){
     if(!active) return;
-    lastX=e.clientX; lastY=e.clientY;
-    var el=hit(e);
-    if(el) show(el,e.clientX,e.clientY);
-    else if(cur>=0) place(e.clientX,e.clientY);
+    var p=target(e); lastX=p.x; lastY=p.y;
+    aim(p,true);
+    var el=hitAt(p.x,p.y);
+    if(el){ ptr.classList.remove('dim'); show(el,p.x,p.y); }
+    else if(cur>=0){ ptr.classList.add('dim'); place(p.x,p.y); }
   }
   function up(){
     if(!active) return;
     active=false;
     if(cur>=0){
       frozen=true; lens.classList.add('frozen'); bRel.disabled=false;
+      ptr.classList.remove('dim');
       place(lastX,lastY,72);
     }
     else release();
