@@ -131,12 +131,14 @@ data_js = json.dumps([{
     'vb': f'{it["x"] - 3:.1f} {it["y"] - 3:.1f} {it["w"] + 6:.1f} {it["h"] + 6:.1f}',
 } for it in items], ensure_ascii=False, separators=(',', ':'))
 
+import datetime
 tpl = open('template.html').read()
 out = (tpl
        .replace('__VB__', VB)
        .replace('__PATHS__', '\n'.join(paths_html))
        .replace('__LABELS__', '\n'.join(labels_html))
        .replace('__INSETS__', '\n'.join(insets_html))
-       .replace('__DATA__', data_js))
+       .replace('__DATA__', data_js)
+       .replace('__BUILD__', datetime.datetime.now().strftime('%d %H:%M')))
 open('index.html', 'w').write(out)
 print('wrote index.html', len(out) // 1024, 'KB')
