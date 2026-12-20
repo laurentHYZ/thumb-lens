@@ -114,7 +114,44 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 #ring .icon{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ring .hubx{fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;opacity:.9}
 #ring .seg.hot + .hub{}
-#lens.ringed{opacity:0!important;pointer-events:none!important}
+#lens.ringed{opacity:0!important;pointer-events:none!important;transition:none!important}
+#tree{position:absolute;left:0;right:0;top:0;bottom:86px;display:none;overflow:hidden;padding:4px 16px 0}
+#tree.on{display:block}
+#tMeta{display:flex;align-items:center;gap:8px;min-height:22px}
+#tMeta span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:650}
+#tBack{border:1.5px solid var(--line);background:var(--cell);color:var(--ink);border-radius:999px;
+  width:26px;height:26px;font-size:14px;line-height:1;padding:0;font-weight:700}
+#tree.done #tQ,#tree.done #tPath,#tree.done #tMeta{display:none}
+#dPath{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:10px}
+#dPath span{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--cell);border:1px solid var(--line);color:var(--mute)}
+#tQ{font-size:23px;line-height:1.18;margin:6px 0 0;max-width:15ch;font-weight:700}
+#tPath{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+#tPath .chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;
+  background:var(--hot);border:1px solid var(--accent);color:var(--ink)}
+#fan{position:absolute;inset:0;pointer-events:none}
+#fan .rim{position:absolute;border:1.5px dashed var(--line);border-radius:50%;opacity:.45}
+.fanbtn{position:absolute;pointer-events:auto;width:84px;height:84px;border-radius:50%;
+  border:2px solid var(--line);background:var(--cell);color:var(--ink);font:inherit;font-weight:650;
+  font-size:13px;line-height:1.15;padding:6px;display:flex;align-items:center;justify-content:center;
+  text-align:center;box-shadow:0 6px 18px rgba(12,26,40,.14);
+  transform:translate(-50%,-50%) scale(.7);opacity:0;
+  transition:transform .2s cubic-bezier(.2,.9,.3,1.25),opacity .2s,background .12s,border-color .12s}
+.fanbtn.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.fanbtn.big{font-size:24px}
+.fanbtn.sm{font-size:10.5px;line-height:1.1}
+.fanbtn:active{background:var(--accent);border-color:var(--accent);color:var(--lens)}
+#tDone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 22px}
+#tDone[hidden]{display:none}
+.dcard{width:100%;max-width:330px;background:var(--lens);border:1.5px solid var(--line);border-radius:20px;
+  padding:22px 20px 18px;text-align:center;box-shadow:var(--shadow)}
+.dcheck{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--lens);
+  font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.dcard h3{margin:0;font-size:21px;line-height:1.2}
+.dcard p{margin:6px 0 0;font-size:13.5px;color:var(--mute)}
+#dAgain{margin-top:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--accent);
+  background:var(--accent);color:var(--lens);font:inherit;font-weight:700}
+.dnote{margin-top:10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+#bar button{font-size:15px}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
   background:var(--bar);border-top:1.5px solid var(--line);z-index:30}
@@ -135,8 +172,8 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 <div id="app">
   <header>
     <h1>Thumb lens <em>France</em></h1>
-    <p>Drag across the map. The lens opens above your thumb; lift to freeze.</p>
-    <p class="src">101 départements · INSEE via geo.api.gouv.fr · build 20 07:59:35</p>
+    <p id="sub">Drag across the map. The lens opens above your thumb; lift to freeze.</p>
+    <p class="src">101 départements · INSEE via geo.api.gouv.fr · build 20 16:12:51</p>
   </header>
   <div id="stage">
     <div id="inswell">
@@ -337,6 +374,22 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
       </g>
     </svg>
     <div id="list" role="list" aria-label="Liste des départements"></div>
+    <div id="tree" aria-live="polite">
+      <div id="tMeta"><button id="tBack" aria-label="Back" hidden>←</button><span id="tStep"></span></div>
+      <h2 id="tQ"></h2>
+      <div id="tPath"></div>
+      <div id="fan"><div class="rim"></div></div>
+      <div id="tDone" hidden>
+        <div class="dcard">
+          <div class="dcheck">✓</div>
+          <h3 id="dTitle"></h3>
+          <p id="dSub"></p>
+          <div id="dPath"></div>
+          <button id="dAgain">Start over</button>
+          <div class="dnote">Demo · no order is sent</div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -369,6 +422,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 <div id="bar">
   <button id="bMap" aria-pressed="true">Map</button>
   <button id="bList" aria-pressed="false">List</button>
+  <button id="bTree" aria-pressed="false">Circle</button>
   <button id="bRel" disabled>Release</button>
 </div>
 
@@ -384,7 +438,10 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
       lArea=document.getElementById('lArea'), lDen=document.getElementById('lDen'),
       lPref=document.getElementById('lPref'),
       bMap=document.getElementById('bMap'), bList=document.getElementById('bList'),
-      bRel=document.getElementById('bRel'),
+      bRel=document.getElementById('bRel'), bTree=document.getElementById('bTree'),
+      tree=document.getElementById('tree'), fan=document.getElementById('fan'), tQ=document.getElementById('tQ'),
+      tStep=document.getElementById('tStep'), tPathEl=document.getElementById('tPath'), tBack=document.getElementById('tBack'),
+      tDoneEl=document.getElementById('tDone'), dTitle=document.getElementById('dTitle'), dSub=document.getElementById('dSub'),
       aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir'),
       app=document.getElementById('app'),
       ring=document.getElementById('ring'), ringSegs=document.getElementById('ringSegs'),
@@ -587,12 +644,99 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
     svg.style.display = m==='map' ? '' : 'none';
     inswell.style.display = m==='map' ? '' : 'none';
     list.classList.toggle('on', m==='list');
+    tree.classList.toggle('on', m==='tree');
     bMap.setAttribute('aria-pressed', m==='map');
     bList.setAttribute('aria-pressed', m==='list');
+    bTree.setAttribute('aria-pressed', m==='tree');
     if(m==='list') layoutList();
+    if(m==='tree') treeRender();
+    document.getElementById('sub').textContent = m==='tree'
+      ? 'Answer with your thumb. Everything you need to touch is right above it.'
+      : 'Drag across the map. The lens opens above your thumb; lift to freeze.';
   }
+
+  /* ---- circle mode: answer a decision tree with the thumb ---- */
+  var QT={
+    start:{q:'Eating in, or taking away?', opts:[{t:'Dine in',n:'people'},{t:'Takeaway',n:'soon'}]},
+    people:{q:'How many people?', opts:[{t:'1'},{t:'2'},{t:'3'},{t:'4'},{t:'5+'}], n:'when'},
+    when:{q:'Which service?', opts:[{t:'12:30'},{t:'19:00'},{t:'20:00'},{t:'21:00'}], n:'prefs'},
+    soon:{q:'Ready when?', opts:[{t:'Now'},{t:'15 min'},{t:'30 min'}], n:'prefs'},
+    prefs:{q:'Any preference?', opts:[{t:'Meat'},{t:'Fish'},{t:'Veggie'},{t:'Gluten-free'}], n:'done'}
+  };
+  var tNode='start', tTrail=[], tFinished=false;
+
+  function fanSlots(n,w,h){
+    var cx=w/2, cy=h-20, R=Math.min(152,Math.max(118,w/2-52)), a0=210, a1=330;
+    if(n===1) return [[cx,cy-R]];
+    if(n===2){a0=228;a1=312;R=Math.min(R,146)}
+    else if(n===3){a0=214;a1=326;R=Math.min(R+2,150)}
+    else if(n===4){a0=210;a1=330}
+    else {a0=206;a1=334;R=Math.min(R+4,156)}
+    var out=[];
+    for(var i=0;i<n;i++){
+      var a=(a0+(a1-a0)*i/(n-1))*Math.PI/180;
+      out.push([cx+R*Math.cos(a), cy+R*Math.sin(a)]);
+    }
+    out.R=R; out.cx=cx; out.cy=cy;
+    return out;
+  }
+
+  function treeRender(){
+    var node=QT[tNode];
+    tQ.textContent=node.q;
+    tStep.textContent='Question '+(tTrail.length+1);
+    tBack.hidden=tTrail.length===0;
+    tPathEl.innerHTML='';
+    tTrail.forEach(function(s){
+      var s2=document.createElement('span'); s2.className='chip'; s2.textContent=s.label;
+      tPathEl.appendChild(s2);
+    });
+    tDoneEl.hidden=!tFinished; tree.classList.toggle('done',tFinished);
+    fan.style.opacity=tFinished?'0':'1';
+    if(tFinished){ fan.style.pointerEvents='none'; return; }
+    fan.style.pointerEvents='';
+    fan.querySelectorAll('.fanbtn').forEach(function(b){b.remove()});
+    var w=tree.clientWidth, h=tree.clientHeight;
+    var pos=fanSlots(node.opts.length,w,h);
+    var rim=fan.querySelector('.rim'); rim.style.display='';
+    rim.style.width=rim.style.height=(pos.R*2)+'px';
+    rim.style.left=(pos.cx-pos.R)+'px'; rim.style.top=(pos.cy-pos.R)+'px';
+    node.opts.forEach(function(o,i){
+      var b=document.createElement('button');
+      b.className='fanbtn'+(/^[0-9]{1,2}\+?$/.test(o.t)?' big':'')+(o.t.length>9?' sm':'');
+      b.textContent=o.t;
+      b.style.left=pos[i][0]+'px'; b.style.top=pos[i][1]+'px';
+      b.addEventListener('click',function(e){e.stopPropagation();treePick(i)});
+      fan.appendChild(b);
+      setTimeout(function(){b.classList.add('on')},30+i*50);
+    });
+  }
+
+  function treePick(i){
+    var node=QT[tNode], o=node.opts[i], nxt=o.n||node.n;
+    tTrail.push({node:tNode,label:o.t});
+    if(nxt==='done'){ tFinished=true; showDone(); treeRender(); return; }
+    tNode=nxt; treeRender();
+  }
+  function showDone(){
+    var a=tTrail.map(function(x){return x.label});
+    if(a[0]==='Dine in'){ dTitle.textContent='Table for '+a[1]; dSub.textContent=a[2]+' · '+a[3]; }
+    else { dTitle.textContent='Takeaway · '+a[1]; dSub.textContent=a[2]; }
+    var dp=document.getElementById('dPath'); dp.innerHTML='';
+    a.forEach(function(s){var e=document.createElement('span'); e.textContent=s; dp.appendChild(e);});
+  }
+  tBack.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(!tTrail.length) return;
+    if(tFinished){ tFinished=false; tNode='prefs'; tTrail.pop(); treeRender(); return; }
+    var last=tTrail.pop(); tNode=last.node; treeRender();
+  });
+  document.getElementById('dAgain').addEventListener('click',function(e){
+    e.stopPropagation(); tNode='start'; tTrail=[]; tFinished=false; treeRender();
+  });
   bMap.addEventListener('click',function(){setMode('map')});
   bList.addEventListener('click',function(){setMode('list')});
+  bTree.addEventListener('click',function(){setMode('tree')});
 
   /* ---- responsive details ---- */
   function scale(){

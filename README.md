@@ -38,6 +38,14 @@ so labels never live there). Glide the thumb over a wedge — the pill names it 
 and code). Lifting on the hub cancels and brings the frozen card back. Opening it uses the pointer
 capture already on the stage; the menu itself is `pointer-events:none`.
 
+## Circle mode
+
+A third mode (`Circle`) demonstrates the thumb pattern on a decision tree instead of a map: one
+question per screen, answers as 84 px circles on a fan above the thumb (5 → a 128° arc, 2 → 56°),
+answers accumulate as chips, ← goes back one step, and the last answer lands on a summary card
+with a "Start over". Demo tree: dine in / takeaway → party size or wait → service or ready time →
+preference. No order is sent.
+
 ## Data
 
 All figures are live data, no hard-coded facts:
