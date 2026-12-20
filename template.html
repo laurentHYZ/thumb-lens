@@ -30,7 +30,12 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
   overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
-header{padding:10px 16px 2px;display:flex;flex-direction:column;gap:1px;transition:opacity .12s ease}
+header{padding:10px 16px 2px;display:flex;flex-direction:column;gap:1px;transition:opacity .12s ease;position:relative}
+#snd{position:absolute;right:14px;top:8px;width:34px;height:34px;border-radius:50%;
+  border:1.5px solid var(--line);background:var(--cell);color:var(--ink);font-size:15px;line-height:1;
+  display:flex;align-items:center;justify-content:center;font-weight:700}
+#snd[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+#snd:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #app.high header{opacity:0}
 header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px}
 header h1 em{font-style:normal;font-weight:600;font-size:12px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase}
@@ -211,6 +216,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 <body>
 <div id="app">
   <header>
+    <button id="snd" aria-pressed="true" aria-label="Sound effects" title="Sound">♪</button>
     <h1>Thumb lens <em>France</em></h1>
     <p id="sub">Drag across the map. The lens opens above your thumb; lift to freeze.</p>
     <p class="src">101 départements · INSEE via geo.api.gouv.fr · build __BUILD__</p>
@@ -304,6 +310,37 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 
 <script>
 const DATA = __DATA__;
+
+  /* ---- tiny UI synth: no assets, WebAudio only ---- */
+  var AC=null, SND=true;
+  try{ SND = localStorage.getItem('tl-snd')!=='off'; }catch(e){}
+  function ac(){
+    if(!SND) return null;
+    if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null } }
+    if(AC.state==='suspended'){ try{ AC.resume(); }catch(e){} }
+    return AC;
+  }
+  function tone(f,t0,dur,vol,type){
+    var c=ac(); if(!c) return;
+    var o=c.createOscillator(), g=c.createGain(), t=c.currentTime+t0;
+    o.type=type||'triangle'; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t+dur+0.02);
+    window.__sfx=(window.__sfx||0)+1;
+  }
+  function sfx(k){
+    if(!SND) return;
+    if(k==='tick')       tone(720,0,0.045,0.10,'sine');
+    else if(k==='open')  tone(330,0,0.07,0.09,'sine');
+    else if(k==='pick'){ tone(587,0,0.055,0.14,'triangle'); tone(880,0.015,0.06,0.06,'sine'); }
+    else if(k==='back')  tone(392,0,0.07,0.11,'sine');
+    else if(k==='done'){ tone(587,0,0.11,0.13,'triangle'); tone(880,0.09,0.13,0.12,'triangle'); tone(1175,0.19,0.2,0.07,'sine'); }
+  }
+  document.addEventListener('pointerdown',function(){ ac(); },{passive:true});
+
 (function(){
   var svg=document.getElementById('map'), depts=document.getElementById('depts'),
       labels=document.getElementById('labels'), list=document.getElementById('list'),
@@ -447,6 +484,7 @@ const DATA = __DATA__;
     var idx=-1;
     if(dist>=50&&dist<=104&&a>Math.PI) idx=Math.min(3,Math.floor((a-Math.PI)/(Math.PI/4)));
     if(idx!==ringHot){
+      if(idx>=0) sfx('tick');
       ringHot=idx;
       ringSegs.querySelectorAll('.seg.hot').forEach(function(s){s.classList.remove('hot')});
       var d=DATA[cur];
@@ -460,6 +498,7 @@ const DATA = __DATA__;
   }
   function runAct(i){
     var d=DATA[cur];
+    sfx('pick');
     if(i===0) window.open('https://www.booking.com/searchresults.html?ss='+encodeURIComponent(d.n+' France'),'_blank','noopener');
     else if(i===1) window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d.p+', France'),'_blank','noopener');
     else if(i===2){
@@ -519,6 +558,13 @@ const DATA = __DATA__;
   stage.addEventListener('contextmenu',function(e){e.preventDefault()});
   lens.addEventListener('click',function(e){ if(frozen && !(e.target.closest&&e.target.closest('.acts'))) release(); });
   bRel.addEventListener('click',release);
+  var sndBtn=document.getElementById('snd');
+  sndBtn.setAttribute('aria-pressed', SND?'true':'false');
+  sndBtn.addEventListener('click',function(e){
+    e.stopPropagation(); SND=!SND; sndBtn.setAttribute('aria-pressed',SND?'true':'false');
+    try{ localStorage.setItem('tl-snd',SND?'on':'off'); }catch(x){}
+    if(SND) sfx('tick');
+  });
   window.addEventListener('keydown',function(e){ if(e.key==='Escape') release(); });
 
 
@@ -576,7 +622,7 @@ const DATA = __DATA__;
   function glOpen(x,y){
     glOn=true; glNode='start'; glTrail=[]; glIdx=-1; glLeftHub=false;
     glCenter(x,y); glRender(); glHover(-1); dwellAt(-1);
-    gRing.classList.add('on'); gStart.classList.add('off'); gDoneEl.hidden=true; glide.classList.remove('done');
+    gRing.classList.add('on'); gStart.classList.add('off'); gDoneEl.hidden=true; glide.classList.remove('done'); sfx('open');
   }
   function glClose(){
     glOn=false; clearTimeout(glTimer); glTimer=null; glIdx=-1;
@@ -586,7 +632,7 @@ const DATA = __DATA__;
     var node=QT[glNode], o=node.opts[i], nxt=o.n||node.n;
     glTrail.push({node:glNode,label:o.t});
     if(nxt==='done'){ glShowDone(); return; }
-    glNode=nxt; clearTimeout(glTimer); glIdx=-1; glHover(-1); dwellAt(-1);
+    sfx('pick'); glNode=nxt; clearTimeout(glTimer); glIdx=-1; glHover(-1); dwellAt(-1);
     glCenter(glLastX,glLastY); glRender();
     try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
   }
@@ -597,11 +643,12 @@ const DATA = __DATA__;
     else { gTitle.textContent='Takeaway · '+a[1]; gSub.textContent=a[2]; }
     gDonePath.innerHTML='';
     a.forEach(function(s){var e=document.createElement('span');e.textContent=s;gDonePath.appendChild(e)});
-    gDoneEl.hidden=false; gRing.classList.remove('on'); gStart.classList.add('off'); glide.classList.add('done'); dwellAt(-1);
+    sfx('done'); gDoneEl.hidden=false; gRing.classList.remove('on'); gStart.classList.add('off'); glide.classList.add('done'); dwellAt(-1);
     try{if(navigator.vibrate)navigator.vibrate([10,40,20])}catch(e){}
   }
   function glBackLevel(){
     if(!glTrail.length){ glClose(); return; }
+    sfx('back');
     var last=glTrail.pop(); glNode=last.node;
     glLeftHub=false; glIdx=-1; glHover(-1); dwellAt(-1);
     glCenter(glLastX,glLastY); glRender();
@@ -736,8 +783,8 @@ const DATA = __DATA__;
   function treePick(i){
     var node=QT[tNode], o=node.opts[i], nxt=o.n||node.n;
     tTrail.push({node:tNode,label:o.t});
-    if(nxt==='done'){ tFinished=true; showDone(); treeRender(); return; }
-    tNode=nxt; treeRender();
+    if(nxt==='done'){ sfx('done'); tFinished=true; showDone(); treeRender(); return; }
+    sfx('pick'); tNode=nxt; treeRender();
   }
   function showDone(){
     var a=tTrail.map(function(x){return x.label});
