@@ -152,7 +152,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   background:var(--accent);color:var(--lens);font:inherit;font-weight:700}
 .dnote{margin-top:10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 #bar button{font-size:15px}
-#glide{position:absolute;left:0;right:0;top:0;bottom:86px;display:none;overflow:hidden;padding:4px 16px 0}
+#glide{position:absolute;left:0;right:0;top:0;bottom:86px;display:none;overflow:hidden;padding:4px 16px 0;touch-action:none;-webkit-user-select:none;user-select:none}
 #glide.on{display:block}
 #glide.done #gMeta,#glide.done #gPath{display:none}
 #gMeta{min-height:22px}
@@ -477,6 +477,7 @@ const DATA = __DATA__;
   }
   function down(e){
     if(e.pointerType==='mouse'&&e.button!==0) return;
+    if(e.target.closest&&(e.target.closest('#tree')||e.target.closest('#glide'))) return;
     lastX=e.clientX; lastY=e.clientY; downX=e.clientX; downY=e.clientY; moved=false;
     if(frozen) release();
     active=true;
@@ -640,12 +641,16 @@ const DATA = __DATA__;
     glAt(e.clientX,e.clientY);
   });
   glide.addEventListener('pointermove',function(e){ if(glOn) glAt(e.clientX,e.clientY); });
-  glide.addEventListener('pointerup',function(e){
+  function glEnd(e){
     if(!glOn) return;
     var node=QT[glNode], i=glIdx;
     if(i>=0){ var o=node.opts[i], nxt=o.n||node.n; if(nxt==='done'){ glTake(i); return; } }
     glClose();
-  });
+  }
+  glide.addEventListener('pointerup', glEnd);
+  /* if a pointer is captured elsewhere, keep driving the glide from the stage */
+  stage.addEventListener('pointermove',function(e){ if(glOn&&mode==='glide') glAt(e.clientX,e.clientY); },{passive:true});
+  stage.addEventListener('pointerup',function(e){ if(glOn&&mode==='glide') glEnd(e); });
   glide.addEventListener('pointercancel',function(){ if(glOn) glClose(); });
   document.getElementById('gAgain').addEventListener('click',function(e){
     e.stopPropagation(); glNode='start'; glTrail=[]; gDoneEl.hidden=true; gStart.classList.remove('off'); glide.classList.remove('done');
