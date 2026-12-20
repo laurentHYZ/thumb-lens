@@ -219,7 +219,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
     <button id="snd" aria-pressed="true" aria-label="Sound effects" title="Sound">♪</button>
     <h1>Thumb lens <em>France</em></h1>
     <p id="sub">Drag across the map. The lens opens above your thumb; lift to freeze.</p>
-    <p class="src">101 départements · INSEE via geo.api.gouv.fr · build 20 19:39:54</p>
+    <p class="src">101 départements · INSEE via geo.api.gouv.fr · build 20 19:41:45</p>
   </header>
   <div id="stage">
     <div id="inswell">
@@ -779,7 +779,10 @@ const DATA = [{"n":"Ain","c":"01","r":"Auvergne-Rhône-Alpes","p":"Bourg-en-Bres
     var s=glSlots(node.opts.length);
     node.opts.forEach(function(o,i){
       var p=glXY(s[i]), b=document.createElement('button');
+      var sz=node.opts.length>=5?74:(node.opts.length===4?80:88);
       b.className='gopt'+(/^[0-9]{1,2}\+?$/.test(o.t)?' big':'')+(o.t.length>9?' sm':'');
+      b.style.width=b.style.height=sz+'px';
+      if(/^[0-9]{1,2}\+?$/.test(o.t)&&sz<80) b.style.fontSize='21px';
       b.textContent=o.t;
       b.style.left=(160+p[0])+'px'; b.style.top=(160+p[1])+'px';
       gOpts.appendChild(b);

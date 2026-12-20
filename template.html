@@ -594,7 +594,10 @@ const DATA = __DATA__;
     var s=glSlots(node.opts.length);
     node.opts.forEach(function(o,i){
       var p=glXY(s[i]), b=document.createElement('button');
+      var sz=node.opts.length>=5?74:(node.opts.length===4?80:88);
       b.className='gopt'+(/^[0-9]{1,2}\+?$/.test(o.t)?' big':'')+(o.t.length>9?' sm':'');
+      b.style.width=b.style.height=sz+'px';
+      if(/^[0-9]{1,2}\+?$/.test(o.t)&&sz<80) b.style.fontSize='21px';
       b.textContent=o.t;
       b.style.left=(160+p[0])+'px'; b.style.top=(160+p[1])+'px';
       gOpts.appendChild(b);
