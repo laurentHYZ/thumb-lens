@@ -97,6 +97,24 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
 .acts a.pri{background:var(--accent);border-color:var(--accent);color:var(--lens)}
 .acts a:active{transform:scale(.985)}
 
+#ring{position:fixed;left:0;top:0;width:240px;height:240px;z-index:26;pointer-events:none;
+  opacity:0;transform:scale(.84);transform-origin:50% 50%;
+  transition:opacity .12s ease-out,transform .18s cubic-bezier(.2,.9,.3,1.25);
+  filter:drop-shadow(0 10px 30px rgba(8,20,34,.22))}
+#ring.on{opacity:1;transform:none}
+#ring .seg{fill:var(--cell);stroke:var(--line);stroke-width:1.4}
+#ring .seg.hot{fill:var(--hot);stroke:var(--accent);stroke-width:2}
+#ring .hub{fill:var(--bar);stroke:var(--line);stroke-width:1.4}
+#ringLabel{position:fixed;z-index:27;transform:translateX(-50%);pointer-events:none;
+  padding:6px 12px;border-radius:999px;background:var(--lens);border:1.5px solid var(--line);
+  color:var(--ink);font-size:12px;font-weight:650;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(8,20,34,.16);opacity:0;transition:opacity .1s}
+#ringLabel.on{opacity:1}
+#ringLabel.act{border-color:var(--accent);color:var(--accent)}
+#ring .icon{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ring .hubx{fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;opacity:.9}
+#ring .seg.hot + .hub{}
+#lens.ringed{opacity:0!important;pointer-events:none!important}
 #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
   background:var(--bar);border-top:1.5px solid var(--line);z-index:30}
@@ -157,6 +175,12 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   </div>
 </div>
 
+<svg id="ring" viewBox="0 0 240 240" aria-hidden="true">
+  <g id="ringSegs"></g>
+  <circle class="hub" cx="120" cy="120" r="46"/>
+  <path class="hubx" d="M-6 -6 L6 6 M6 -6 L-6 6" transform="translate(120 120)"/>
+</svg>
+<div id="ringLabel" aria-live="polite"></div>
 <div id="bar">
   <button id="bMap" aria-pressed="true">Map</button>
   <button id="bList" aria-pressed="false">List</button>
@@ -177,7 +201,9 @@ const DATA = __DATA__;
       bMap=document.getElementById('bMap'), bList=document.getElementById('bList'),
       bRel=document.getElementById('bRel'),
       aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir'),
-      app=document.getElementById('app');
+      app=document.getElementById('app'),
+      ring=document.getElementById('ring'), ringSegs=document.getElementById('ringSegs'),
+      ringLabel=document.getElementById('ringLabel');
   var inswell=document.getElementById('inswell');
   var mode='map', cur=-1, active=false, frozen=false, lastX=0, lastY=0;
 
@@ -236,6 +262,90 @@ const DATA = __DATA__;
     lens.classList.add('show');
     place(x,y);
   }
+  /* ---- circular menu: long-press, glide the thumb, lift to choose ---- */
+  var ACTS=[
+    {id:'hotels', label:'Hotels', d:'M3 18v-6h18v6M3 15h18M6 12V9h5v3M3 18v2M21 18v2'},
+    {id:'route',  label:'Directions', d:'M12 3 L20 21 L12 17 L4 21 Z'},
+    {id:'share',  label:'Share', d:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7'},
+    {id:'copy',   label:'Copy', d:'M9 9h11v12H9zM5 15V4h11'}
+  ];
+  var ringOpen=false, ringHot=-1, ringCx=0, ringCy=0, holdTimer=null, downX=0, downY=0, moved=false;
+  var SVGNS='http://www.w3.org/2000/svg';
+
+  function polar(r,a){ return [120+r*Math.cos(a), 120+r*Math.sin(a)]; }
+  (function buildRing(){
+    var R0=50, R1=104, step=Math.PI/4;
+    ACTS.forEach(function(a,i){
+      var a0=Math.PI+i*step, a1=a0+step;
+      var o0=polar(R1,a0), o1=polar(R1,a1), i1=polar(R0,a1), i0=polar(R0,a0);
+      var p=document.createElementNS(SVGNS,'path');
+      p.setAttribute('class','seg'); p.dataset.act=i;
+      p.setAttribute('d','M'+o0[0].toFixed(1)+' '+o0[1].toFixed(1)+
+        ' A'+R1+' '+R1+' 0 0 1 '+o1[0].toFixed(1)+' '+o1[1].toFixed(1)+
+        ' L'+i1[0].toFixed(1)+' '+i1[1].toFixed(1)+
+        ' A'+R0+' '+R0+' 0 0 0 '+i0[0].toFixed(1)+' '+i0[1].toFixed(1)+' Z');
+      ringSegs.appendChild(p);
+      var mid=(a0+a1)/2, pos=polar(76,mid);
+      var g=document.createElementNS(SVGNS,'g');
+      g.setAttribute('transform','translate('+(pos[0]-12).toFixed(1)+' '+(pos[1]-12).toFixed(1)+')');
+      var ic=document.createElementNS(SVGNS,'path');
+      ic.setAttribute('class','icon'); ic.setAttribute('d',a.d);
+      g.appendChild(ic); ringSegs.appendChild(g);
+    });
+  })();
+
+  function hub(text, isAct){
+    ringLabel.textContent=text;
+    ringLabel.classList.toggle('act',!!isAct);
+    ringLabel.style.left=ringCx+'px';
+    ringLabel.style.top=(ringCy-104-44)+'px';
+    ringLabel.classList.add('on');
+  }
+  function openRing(){
+    if(ringOpen||cur<0) return;
+    ringOpen=true; ringHot=-1;
+    ringCx=Math.max(128,Math.min(innerWidth-128,lastX));
+    ringCy=Math.max(132,Math.min(innerHeight-88,lastY));
+    ring.style.left=(ringCx-120)+'px'; ring.style.top=(ringCy-120)+'px';
+    var d=DATA[cur];
+    hub(d.n+' · '+d.c,false);
+    ring.classList.add('on'); lens.classList.add('ringed');
+    try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}
+  }
+  function closeRing(restore){
+    ringOpen=false; ringHot=-1;
+    ring.classList.remove('on'); ringLabel.classList.remove('on','act'); lens.classList.remove('ringed');
+    ringSegs.querySelectorAll('.seg.hot').forEach(function(s){s.classList.remove('hot')});
+    if(!restore) release();
+  }
+  function ringHover(p){
+    var dx=p.x-ringCx, dy=p.y-ringCy, dist=Math.sqrt(dx*dx+dy*dy);
+    var a=Math.atan2(dy,dx); if(a<0) a+=2*Math.PI;
+    var idx=-1;
+    if(dist>=50&&dist<=104&&a>Math.PI) idx=Math.min(3,Math.floor((a-Math.PI)/(Math.PI/4)));
+    if(idx!==ringHot){
+      ringHot=idx;
+      ringSegs.querySelectorAll('.seg.hot').forEach(function(s){s.classList.remove('hot')});
+      var d=DATA[cur];
+      if(idx>=0){
+        ringSegs.querySelector('.seg[data-act="'+idx+'"]').classList.add('hot');
+        hub(ACTS[idx].label,true);
+      } else {
+        hub(DATA[cur].n+' · '+DATA[cur].c,false);
+      }
+    }
+  }
+  function runAct(i){
+    var d=DATA[cur];
+    if(i===0) window.open('https://www.booking.com/searchresults.html?ss='+encodeURIComponent(d.n+' France'),'_blank','noopener');
+    else if(i===1) window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d.p+', France'),'_blank','noopener');
+    else if(i===2){
+      var txt=d.n+' ('+d.c+') — '+d.p+' — '+d.a.toLocaleString('fr-FR')+' km²';
+      if(navigator.share){ navigator.share({title:d.n,text:txt}).catch(function(){}); }
+      else if(navigator.clipboard){ navigator.clipboard.writeText(txt); }
+    }
+    else if(navigator.clipboard){ navigator.clipboard.writeText(d.n+' ('+d.c+')'); }
+  }
   function hit(e){
     var el=document.elementFromPoint(e.clientX,e.clientY);
     if(!el||!el.closest) return null;
@@ -244,14 +354,20 @@ const DATA = __DATA__;
   }
   function down(e){
     if(e.pointerType==='mouse'&&e.button!==0) return;
-    lastX=e.clientX; lastY=e.clientY;
+    lastX=e.clientX; lastY=e.clientY; downX=e.clientX; downY=e.clientY; moved=false;
     if(frozen) release();
     active=true;
     try{stage.setPointerCapture(e.pointerId)}catch(x){}
+    clearTimeout(holdTimer);
+    holdTimer=setTimeout(function(){ if(active&&!moved&&cur>=0&&!ringOpen) openRing(); },380);
     var el=hit(e); if(el) show(el,e.clientX,e.clientY);
   }
   function move(e){
     if(!active) return;
+    if(!moved&&(Math.abs(e.clientX-downX)>10||Math.abs(e.clientY-downY)>10)){
+      moved=true; clearTimeout(holdTimer);
+    }
+    if(ringOpen){ ringHover({x:e.clientX,y:e.clientY}); return; }
     lastX=e.clientX; lastY=e.clientY;
     var el=hit(e);
     if(el) show(el,e.clientX,e.clientY);
@@ -260,6 +376,12 @@ const DATA = __DATA__;
   function up(){
     if(!active) return;
     active=false;
+    clearTimeout(holdTimer);
+    if(ringOpen){
+      var i=ringHot;
+      if(i>=0){ runAct(i); closeRing(false); return; }
+      closeRing(true);   /* cancel: bring the card back, then freeze it as usual */
+    }
     if(cur>=0){
       frozen=true; lens.classList.add('frozen'); bRel.disabled=false;
       place(lastX,lastY,56);

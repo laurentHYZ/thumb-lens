@@ -29,6 +29,15 @@ it away. *List* applies the same idea to the 101 department names in tiny type.
 - List reflows to 2–6 columns depending on width, with type sized to the row height — small on
   purpose: the lens is the magnifier.
 
+## Circular menu (long-press)
+
+Press and hold on the map for ~0.4 s without moving: the card gives way to a four-wedge radial
+menu centred on your thumb, with a label pill above it (the centre of the menu is under the thumb,
+so labels never live there). Glide the thumb over a wedge — the pill names it — and lift to run it:
+**Hotels** (Booking), **Directions** (Maps), **Share** (Web Share API), **Copy** (department name
+and code). Lifting on the hub cancels and brings the frozen card back. Opening it uses the pointer
+capture already on the stage; the menu itself is `pointer-events:none`.
+
 ## Data
 
 All figures are live data, no hard-coded facts:
