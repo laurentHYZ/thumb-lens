@@ -46,6 +46,14 @@ answers accumulate as chips, ← goes back one step, and the last answer lands o
 with a "Start over". Demo tree: dine in / takeaway → party size or wait → service or ready time →
 preference. No order is sent.
 
+## Glide mode
+
+The fourth mode is one continuous gesture: press anywhere in the stage (the dashed circle marks the
+thumb rest), a four-way fan of answers opens around the press point, and holding an answer for
+310 ms drills into its children — the ring re-centres on the thumb, so the next level always fans
+out in front of it. Final answers commit on lift. Returning to the centre hub goes back one level
+(and closes at level 0). The dwell is drawn as a ring closing on the answer you are holding.
+
 ## Data
 
 All figures are live data, no hard-coded facts:

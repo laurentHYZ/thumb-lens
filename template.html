@@ -152,7 +152,47 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   background:var(--accent);color:var(--lens);font:inherit;font-weight:700}
 .dnote{margin-top:10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 #bar button{font-size:15px}
-#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;
+#glide{position:absolute;left:0;right:0;top:0;bottom:86px;display:none;overflow:hidden;padding:4px 16px 0}
+#glide.on{display:block}
+#glide.done #gMeta,#glide.done #gPath{display:none}
+#gMeta{min-height:22px}
+#gQ{font-size:23px;line-height:1.18;font-weight:700;display:block;max-width:16ch}
+#gPath{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#gPath .chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--hot);border:1px solid var(--accent)}
+#gHint{margin:8px 0 0;font-size:12px;line-height:1.35;color:var(--mute);max-width:30ch}
+#gStart{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:78px;height:78px;border-radius:50%;
+  border:2px dashed var(--accent);background:var(--cell);color:var(--ink);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;box-shadow:0 6px 20px rgba(12,26,40,.12);transition:opacity .2s}
+#gStart b{font-size:13px}
+#gStart span{font-size:9px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+#gStart.off{opacity:0;pointer-events:none}
+#gRing{position:fixed;width:320px;height:320px;pointer-events:none;z-index:26;opacity:0;transform:scale(.9);
+  transition:opacity .12s,transform .16s cubic-bezier(.2,.9,.3,1.2),left .18s ease-out,top .18s ease-out}
+#gRing.on{opacity:1;transform:none}
+#gRing .ghub{fill:var(--lens);stroke:var(--line);stroke-width:2}
+#gDwell{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:251.3;
+  stroke-dashoffset:251.3;opacity:0;transform:rotate(-90deg);transform-origin:160px 160px}
+#gBack{font-size:15px;font-weight:700;fill:var(--mute);text-anchor:middle}
+#gOpts{position:absolute;inset:0}
+.gdwell{position:absolute;width:96px;height:96px;border-radius:50%;border:3px solid var(--accent);
+  pointer-events:none;transform:translate(-50%,-50%);animation:gdw .31s linear forwards}
+@keyframes gdw{from{transform:translate(-50%,-50%) scale(1.5);opacity:.1}
+  to{transform:translate(-50%,-50%) scale(1);opacity:.85}}
+.gopt{position:absolute;width:84px;height:84px;border-radius:50%;border:2px solid var(--line);
+  background:var(--cell);color:var(--ink);font:inherit;font-weight:650;font-size:13px;line-height:1.15;
+  padding:6px;display:flex;align-items:center;justify-content:center;text-align:center;
+  box-shadow:0 6px 18px rgba(12,26,40,.14);transform:translate(-50%,-50%) scale(.86);opacity:0;
+  transition:transform .18s cubic-bezier(.2,.9,.3,1.2),opacity .18s,background .1s,border-color .1s}
+.gopt.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.gopt.hot{background:var(--accent);border-color:var(--accent);color:var(--lens);transform:translate(-50%,-50%) scale(1.1)}
+.gopt.sm{font-size:10.5px;line-height:1.1}
+.gopt.big{font-size:24px}
+#gDone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 22px;z-index:3}
+#gDone[hidden]{display:none}
+#gDonePath{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:10px}
+#gDonePath span{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--cell);border:1px solid var(--line);color:var(--mute)}
+#gAgain{margin-top:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--accent);background:var(--accent);color:var(--lens);font:inherit;font-weight:700}
+#bar{left:0;right:0;bottom:0;display:flex;gap:8px;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
   background:var(--bar);border-top:1.5px solid var(--line);z-index:30}
 @media (min-width:640px){
@@ -161,7 +201,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   #bar{left:50%;right:auto;width:520px;transform:translateX(-50%)}
 }
 #bar button{flex:1;min-height:50px;border-radius:13px;border:1.5px solid var(--line);background:var(--cell);
-  color:var(--ink);font:inherit;font-size:15px;font-weight:650}
+  color:var(--ink);font:inherit;font-size:13px;font-weight:650;padding:0 4px}
 #bar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--lens)}
 #bar button:active{transform:scale(.985)}
 #bar button:disabled{opacity:.45}
@@ -189,6 +229,26 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
       </g>
     </svg>
     <div id="list" role="list" aria-label="Liste des départements"></div>
+    <div id="glide" aria-live="polite">
+      <div id="gMeta"><span id="gQ"></span></div>
+      <div id="gPath"></div>
+      <div id="gStart"><b>Press</b><span>and hold</span></div>
+      <div id="gRing"><svg viewBox="0 0 320 320" aria-hidden="true">
+        <circle class="ghub" cx="160" cy="160" r="34"/>
+        <circle id="gDwell" cx="160" cy="160" r="40"/>
+        <text id="gBack" x="160" y="166">←</text>
+      </svg><div id="gOpts"></div></div>
+      <div id="gDone" hidden>
+        <div class="dcard">
+          <div class="dcheck">✓</div>
+          <h3 id="gTitle"></h3>
+          <p id="gSub"></p>
+          <div id="gDonePath"></div>
+          <button id="gAgain">Start over</button>
+          <div class="dnote">Demo · no order is sent</div>
+        </div>
+      </div>
+    </div>
     <div id="tree" aria-live="polite">
       <div id="tMeta"><button id="tBack" aria-label="Back" hidden>←</button><span id="tStep"></span></div>
       <h2 id="tQ"></h2>
@@ -238,6 +298,7 @@ text.lbl{fill:var(--mute);font-weight:650;text-anchor:middle;pointer-events:none
   <button id="bMap" aria-pressed="true">Map</button>
   <button id="bList" aria-pressed="false">List</button>
   <button id="bTree" aria-pressed="false">Circle</button>
+  <button id="bGlide" aria-pressed="false">Glide</button>
   <button id="bRel" disabled>Release</button>
 </div>
 
@@ -256,7 +317,12 @@ const DATA = __DATA__;
       bRel=document.getElementById('bRel'), bTree=document.getElementById('bTree'),
       tree=document.getElementById('tree'), fan=document.getElementById('fan'), tQ=document.getElementById('tQ'),
       tStep=document.getElementById('tStep'), tPathEl=document.getElementById('tPath'), tBack=document.getElementById('tBack'),
-      tDoneEl=document.getElementById('tDone'), dTitle=document.getElementById('dTitle'), dSub=document.getElementById('dSub'),
+      tDoneEl=document.getElementById('tDone'), bGlide=document.getElementById('bGlide'),
+      glide=document.getElementById('glide'), gQ=document.getElementById('gQ'), gPath=document.getElementById('gPath'),
+      gRing=document.getElementById('gRing'), gOpts=document.getElementById('gOpts'), gDwell=document.getElementById('gDwell'),
+      gBackEl=document.getElementById('gBack'), gStart=document.getElementById('gStart'),
+      gDoneEl=document.getElementById('gDone'), gTitle=document.getElementById('gTitle'), gSub=document.getElementById('gSub'),
+      gDonePath=document.getElementById('gDonePath'), dTitle=document.getElementById('dTitle'), dSub=document.getElementById('dSub'),
       aHotels=document.getElementById('aHotels'), aDir=document.getElementById('aDir'),
       app=document.getElementById('app'),
       ring=document.getElementById('ring'), ringSegs=document.getElementById('ringSegs'),
@@ -454,20 +520,155 @@ const DATA = __DATA__;
   bRel.addEventListener('click',release);
   window.addEventListener('keydown',function(e){ if(e.key==='Escape') release(); });
 
+
+  /* ---- glide mode: one continuous thumb gesture down the tree ---- */
+  var glOn=false, glNode='start', glTrail=[], glIdx=-1, glCx=0, glCy=0,
+      glLeftHub=false, glTimer=null, glLastX=0, glLastY=0, GR=124;
+
+  function glSlots(n){
+    var a0,a1;
+    if(n<=1){a0=a1=270}
+    else if(n===2){a0=236;a1=304}
+    else if(n===3){a0=216;a1=324}
+    else if(n===4){a0=206;a1=334}
+    else {a0=196;a1=344}
+    var out=[]; out.a0=a0; out.a1=a1;
+    for(var i=0;i<n;i++) out.push(n===1?a0:a0+(a1-a0)*i/(n-1));
+    return out;
+  }
+  function glXY(deg){var a=deg*Math.PI/180;return [GR*Math.cos(a),GR*Math.sin(a)];}
+
+  function glRender(){
+    var node=QT[glNode];
+    gQ.textContent=node.q;
+    gPath.innerHTML='';
+    glTrail.forEach(function(s){var e=document.createElement('span');e.className='chip';e.textContent=s.label;gPath.appendChild(e)});
+    gOpts.innerHTML='';
+    var s=glSlots(node.opts.length);
+    node.opts.forEach(function(o,i){
+      var p=glXY(s[i]), b=document.createElement('button');
+      b.className='gopt'+(/^[0-9]{1,2}\+?$/.test(o.t)?' big':'')+(o.t.length>9?' sm':'');
+      b.textContent=o.t;
+      b.style.left=(160+p[0])+'px'; b.style.top=(160+p[1])+'px';
+      gOpts.appendChild(b);
+      setTimeout(function(){b.classList.add('on')},20+i*40);
+    });
+  }
+  function glCenter(x,y){
+    glCx=Math.max(168,Math.min(innerWidth-168,x));
+    glCy=Math.max(282,Math.min(innerHeight-140,y));
+    gRing.style.left=(glCx-160)+'px'; gRing.style.top=(glCy-160)+'px';
+  }
+  function dwellAt(i){
+    var old=gOpts.querySelector('.gdwell'); if(old) old.remove();
+    if(i<0) return;
+    var node=QT[glNode]; if(!node||i>=node.opts.length) return;
+    var o=node.opts[i], nxt=o.n||node.n; if(nxt==='done') return;
+    var s=glSlots(node.opts.length), p=glXY(s[i]), d=document.createElement('div');
+    d.className='gdwell'; d.style.left=(160+p[0])+'px'; d.style.top=(160+p[1])+'px';
+    gOpts.appendChild(d);
+  }
+  function glHover(i){
+    var b=gOpts.children;
+    for(var k=0;k<b.length;k++) b[k].classList.toggle('hot',k===i);
+  }
+  function glOpen(x,y){
+    glOn=true; glNode='start'; glTrail=[]; glIdx=-1; glLeftHub=false;
+    glCenter(x,y); glRender(); glHover(-1); dwellAt(-1);
+    gRing.classList.add('on'); gStart.classList.add('off'); gDoneEl.hidden=true; glide.classList.remove('done');
+  }
+  function glClose(){
+    glOn=false; clearTimeout(glTimer); glTimer=null; glIdx=-1;
+    gRing.classList.remove('on'); gStart.classList.remove('off'); glide.classList.remove('done'); dwellAt(-1);
+  }
+  function glTake(i){
+    var node=QT[glNode], o=node.opts[i], nxt=o.n||node.n;
+    glTrail.push({node:glNode,label:o.t});
+    if(nxt==='done'){ glShowDone(); return; }
+    glNode=nxt; clearTimeout(glTimer); glIdx=-1; glHover(-1); dwellAt(-1);
+    glCenter(glLastX,glLastY); glRender();
+    try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
+  }
+  function glShowDone(){
+    glOn=false; clearTimeout(glTimer); glTimer=null; glIdx=-1;
+    var a=glTrail.map(function(x){return x.label});
+    if(a[0]==='Dine in'){ gTitle.textContent='Table for '+a[1]; gSub.textContent=a[2]+' · '+a[3]; }
+    else { gTitle.textContent='Takeaway · '+a[1]; gSub.textContent=a[2]; }
+    gDonePath.innerHTML='';
+    a.forEach(function(s){var e=document.createElement('span');e.textContent=s;gDonePath.appendChild(e)});
+    gDoneEl.hidden=false; gRing.classList.remove('on'); gStart.classList.add('off'); glide.classList.add('done'); dwellAt(-1);
+    try{if(navigator.vibrate)navigator.vibrate([10,40,20])}catch(e){}
+  }
+  function glBackLevel(){
+    if(!glTrail.length){ glClose(); return; }
+    var last=glTrail.pop(); glNode=last.node;
+    glLeftHub=false; glIdx=-1; glHover(-1); dwellAt(-1);
+    glCenter(glLastX,glLastY); glRender();
+    try{if(navigator.vibrate)navigator.vibrate(6)}catch(e){}
+  }
+  function glAt(x,y){
+    if(!glOn) return;
+    glLastX=x; glLastY=y;
+    var dx=x-glCx, dy=y-glCy, d=Math.sqrt(dx*dx+dy*dy);
+    var a=Math.atan2(dy,dx)*180/Math.PI; if(a<0)a+=360;
+    if(d>64) glLeftHub=true;
+    if(d<44){
+      if(glLeftHub) glBackLevel();
+      return;
+    }
+    if(d>196){ if(glIdx!==-1){glIdx=-1;glHover(-1);clearTimeout(glTimer);dwellAt(-1);} return; }
+    var node=QT[glNode], n=node.opts.length, s=glSlots(n), step=(s.a1-s.a0)/Math.max(1,n-1);
+    var idx=-1;
+    if(a>=s.a0-step*0.55 && a<=s.a1+step*0.55){
+      idx=n===1?0:Math.round((a-s.a0)/step);
+      idx=Math.max(0,Math.min(n-1,idx));
+    }
+    if(idx===glIdx) return;
+    glIdx=idx; glHover(idx);
+    clearTimeout(glTimer); glTimer=null;
+    if(idx<0){ dwellAt(-1); return; }
+    var o=node.opts[idx], nxt=o.n||node.n;
+    if(nxt==='done'){ dwellAt(-1); return; }   /* lift to confirm a final answer */
+    dwellAt(idx);
+    glTimer=setTimeout(function(){ glTake(idx); },310);
+  }
+
+  glide.addEventListener('pointerdown',function(e){
+    if(e.target.closest('#gDone')) return;
+    try{glide.setPointerCapture(e.pointerId)}catch(x){}
+    if(!glOn) glOpen(e.clientX,e.clientY);
+    glAt(e.clientX,e.clientY);
+  });
+  glide.addEventListener('pointermove',function(e){ if(glOn) glAt(e.clientX,e.clientY); });
+  glide.addEventListener('pointerup',function(e){
+    if(!glOn) return;
+    var node=QT[glNode], i=glIdx;
+    if(i>=0){ var o=node.opts[i], nxt=o.n||node.n; if(nxt==='done'){ glTake(i); return; } }
+    glClose();
+  });
+  glide.addEventListener('pointercancel',function(){ if(glOn) glClose(); });
+  document.getElementById('gAgain').addEventListener('click',function(e){
+    e.stopPropagation(); glNode='start'; glTrail=[]; gDoneEl.hidden=true; gStart.classList.remove('off'); glide.classList.remove('done');
+  });
+
   function setMode(m){
     release(); mode=m;
     svg.style.display = m==='map' ? '' : 'none';
     inswell.style.display = m==='map' ? '' : 'none';
     list.classList.toggle('on', m==='list');
     tree.classList.toggle('on', m==='tree');
+    glide.classList.toggle('on', m==='glide');
     bMap.setAttribute('aria-pressed', m==='map');
     bList.setAttribute('aria-pressed', m==='list');
     bTree.setAttribute('aria-pressed', m==='tree');
+    bGlide.setAttribute('aria-pressed', m==='glide');
     if(m==='list') layoutList();
     if(m==='tree') treeRender();
-    document.getElementById('sub').textContent = m==='tree'
-      ? 'Answer with your thumb. Everything you need to touch is right above it.'
-      : 'Drag across the map. The lens opens above your thumb; lift to freeze.';
+    if(m==='glide'){ glClose(); gDoneEl.hidden=true; glNode='start'; glTrail=[]; gStart.classList.remove('off'); }
+    document.getElementById('sub').textContent =
+      m==='tree'  ? 'Answer with your thumb. Everything you need to touch is right above it.'
+    : m==='glide' ? 'One gesture: press, glide to an answer, stay to open the next, lift on the last.'
+    : 'Drag across the map. The lens opens above your thumb; lift to freeze.';
   }
 
   /* ---- circle mode: answer a decision tree with the thumb ---- */
@@ -552,6 +753,7 @@ const DATA = __DATA__;
   bMap.addEventListener('click',function(){setMode('map')});
   bList.addEventListener('click',function(){setMode('list')});
   bTree.addEventListener('click',function(){setMode('tree')});
+  bGlide.addEventListener('click',function(){setMode('glide')});
 
   /* ---- responsive details ---- */
   function scale(){
